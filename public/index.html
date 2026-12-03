@@ -346,6 +346,19 @@ body.touch #chatBox{width:240px;bottom:150px;font-size:12px;max-height:110px}
 #hpBar{height:7px;border-radius:4px;background:var(--l0);box-shadow:var(--sh-in);overflow:hidden}
 #hpFill{border-radius:4px;background:linear-gradient(180deg,#fff,#cfcac2);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
 </style>
+<style id="funFresh">
+/* v52 FRESH & FUN: accent colour themes (--gold is set from JS), bouncier buttons, menu tip, confetti canvas */
+h1.logo span{color:var(--gold);transition:color .3s}
+.seg button.on{border-color:var(--gold)}
+.btn.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 72%,#fff),var(--gold));border-color:var(--gold);color:#1a1205}
+#menu .btn{transition:transform .16s cubic-bezier(.3,1.6,.5,1),box-shadow .16s,border-color .16s,background .16s}
+#menu .btn:hover{transform:translateX(7px) scale(1.015)}
+#menu .btn:active{transform:translateX(3px) scale(.985)}
+#funTip{margin-top:16px;max-width:560px;min-height:44px;font-size:17px;font-weight:600;letter-spacing:.5px;color:var(--paper);transition:opacity .35s,transform .35s}
+#funTip b{color:var(--gold);letter-spacing:3px;font-size:13px;margin-right:8px}
+#funTip.out{opacity:0;transform:translateY(5px)}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+</style>
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -505,7 +518,7 @@ setTimeout(function(){var l=document.getElementById('loading');if(l&&!l.classLis
       <label>SUBTITLES</label><div class="seg" id="sSubs"><button data-v="1">ON</button><button data-v="0">OFF</button></div>
       <label>CHARACTER VOICES (story, radio, cutscenes)</label><div class="seg" id="sCharVoice"><button data-v="1">ON</button><button data-v="0">OFF</button></div>
       <label>ANNOUNCER VOICE (kills, bomb, nuke)</label><div class="seg" id="sVoice"><button data-v="1">ON</button><button data-v="0">OFF</button></div>
-      <label>CAMERA MOTION (head bob, landing dip, shot shake)</label><div class="seg" id="sCamFx"><button data-v="1">ON</button><button data-v="0">OFF</button></div>
+      <label>CAMERA MOTION (head bob, landing dip, shot shake)</label><div class="seg" id="sCamFx"><button data-v="1">ON</button><button data-v="0">OFF</button></div>       <label>ACCENT COLOUR (menus + highlights)</label><div class="seg" id="sTheme"><button data-v="ember">EMBER</button><button data-v="mint">MINT</button><button data-v="ocean">OCEAN</button><button data-v="sunset">SUNSET</button><button data-v="grape">GRAPE</button><button data-v="bubble">BUBBLEGUM</button></div>       <label>PARTY EFFECTS (confetti when you win)</label><div class="seg" id="sParty"><button data-v="1">ON</button><button data-v="0">OFF</button></div>
       <label>FULLSCREEN + KEY LOCK (off = stay windowed)</label><div class="seg" id="sFs"><button data-v="1">ON</button><button data-v="0">OFF</button></div>
       <label>TOUCH CONTROLS</label><div class="seg" id="sTouch"><button data-v="auto">AUTO</button><button data-v="on">ON</button><button data-v="off">OFF</button></div>
       <label>TOUCH LOOK SPEED</label><div><input type="range" id="sTsens" min="0.3" max="3" step="0.05"><span id="sTsensV"></span></div>
@@ -625,8 +638,8 @@ function yawTo(dx,dz){return Math.atan2(-dx,-dz);}
 const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 function hash(a,b){let h=(a*374761393+b*668265263)|0;h=(h^(h>>>13))*1274126177|0;return ((h^(h>>>16))>>>0)/4294967295;}
 
-const GAME_VERSION='v51';const GAME_BUILD='Nov 18 2026';
-const settings={camFx:1,perf:'auto',fpsCap:0,voxVol:1,annVol:1,charVoice:1,sens:1,fov:74,vol:.6,xhair:'#5fff8a',story:1,inv:0,q:1,crouchKey:'both',voice:1,subs:1,fs:0,fps:0,rs:'auto',touch:'auto',tsens:1,assist:1};
+const GAME_VERSION='v52';const GAME_BUILD='Nov 18 2026';
+const settings={camFx:1,theme:'ember',party:1,perf:'auto',fpsCap:0,voxVol:1,annVol:1,charVoice:1,sens:1,fov:74,vol:.6,xhair:'#5fff8a',story:1,inv:0,q:1,crouchKey:'both',voice:1,subs:1,fs:0,fps:0,rs:'auto',touch:'auto',tsens:1,assist:1};
 let firstRun=true;try{const sv=localStorage.getItem('pe2_settings');if(sv)firstRun=false;Object.assign(settings,JSON.parse(sv||'{}'));if(!localStorage.getItem('pe2_fsoff')){settings.fs=0;localStorage.setItem('pe2_fsoff','1');localStorage.setItem('pe2_settings',JSON.stringify(settings));}}catch(e){}
 const isTouchDevice=()=>(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||((navigator.maxTouchPoints||0)>1&&!(window.matchMedia&&matchMedia('(pointer: fine)').matches));
 if(firstRun&&isTouchDevice())settings.q=0;
@@ -3983,14 +3996,14 @@ $('quickStart').onclick=()=>{if(quick.mode==='duel'){const es=quick.side==='atk'
   const n=+quick.size,es=quick.side==='atk'?'def':'atk';
   setupMatch({map:quick.map,theme:quick.theme,side:quick.side,retake:quick.mode==='retake',chaos:quick.mode==='chaos',killLimit:({3:20,5:30,8:45,13:70})[quick.toWin]||30,allies:ALLY_NAMES[quick.side].slice(0,n-1),allyDiff:quick.diff==='hard'?'hard':'normal',enemies:n,enemyNames:ENEMY_NAMES[es].slice().sort(()=>Math.random()-.5),diff:quick.diff,toWin:+quick.toWin,credits:quick.mode==='chaos'?10000:quick.mode==='retake'?3500:800,swap:quick.mode!=='chaos'&&quick.swap==='1'&&+quick.toWin>2});};
 function syncSettings(){{const vv=settings.voxVol??1;$('sVoxVol').value=vv;$('sVoxVolV').textContent=' '+Math.round(vv*100)+'%';const av=settings.annVol??1;$('sAnnVol').value=av;$('sAnnVolV').textContent=' '+Math.round(av*100)+'%';}$('sTsens').value=settings.tsens;$('sTsensV').textContent=' '+(+settings.tsens).toFixed(2);$('sSens').value=settings.sens;$('sSensV').textContent=' '+(+settings.sens).toFixed(2);$('sFov').value=settings.fov;$('sFovV').textContent=' '+settings.fov+'°';$('sVol').value=settings.vol;$('sVolV').textContent=' '+Math.round(settings.vol*100)+'%';
-  [['sX','xhair',v=>v],['sStory','story',Number],['sInv','inv',Number],['sGfx','q',Number],['sCrouch','crouchKey',v=>v],['sFs','fs',Number],['sVoice','voice',Number],['sCharVoice','charVoice',Number],['sCamFx','camFx',Number],['sSubs','subs',Number],['sFps','fps',Number],['sRs','rs',v=>v==='auto'?v:Number(v)],['sTouch','touch',v=>v],['sAssist','assist',Number],['sPerf','perf',v=>v],['sCap','fpsCap',Number]].forEach(([id,k,f])=>document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',f(b.dataset.v)===settings[k])));}
+  [['sX','xhair',v=>v],['sStory','story',Number],['sInv','inv',Number],['sGfx','q',Number],['sCrouch','crouchKey',v=>v],['sFs','fs',Number],['sVoice','voice',Number],['sCharVoice','charVoice',Number],['sCamFx','camFx',Number],['sTheme','theme',v=>v],['sParty','party',Number],['sSubs','subs',Number],['sFps','fps',Number],['sRs','rs',v=>v==='auto'?v:Number(v)],['sTouch','touch',v=>v],['sAssist','assist',Number],['sPerf','perf',v=>v],['sCap','fpsCap',Number]].forEach(([id,k,f])=>document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',f(b.dataset.v)===settings[k])));}
 $('sTsens').oninput=e=>{settings.tsens=+e.target.value;saveSettings();syncSettings();};
 $('sSens').oninput=e=>{settings.sens=+e.target.value;saveSettings();syncSettings();};
 $('sFov').oninput=e=>{settings.fov=+e.target.value;camera.fov=settings.fov;camera.updateProjectionMatrix();saveSettings();syncSettings();};
 $('sVoxVol').oninput=e=>{settings.voxVol=+e.target.value;saveSettings();syncSettings();clearTimeout(window._vvT);window._vvT=setTimeout(()=>{initAudio();VC.lastText='';say('Not bad, rookie. Not bad at all.',{who:'ROOK',sub:false,prio:1});},250);};
 $('sAnnVol').oninput=e=>{settings.annVol=+e.target.value;saveSettings();syncSettings();clearTimeout(window._avT);window._avT=setTimeout(()=>{initAudio();VC.lastText='';say('Round won.',{who:'ANNOUNCER',sub:false,prio:1});},250);};
 $('sVol').oninput=e=>{settings.vol=+e.target.value;if(AU.master)AU.master.gain.value=settings.vol;saveSettings();syncSettings();};
-for(const [id,k,f] of [['sX','xhair',v=>v],['sStory','story',Number],['sInv','inv',Number],['sGfx','q',Number],['sCrouch','crouchKey',v=>v],['sFs','fs',Number],['sVoice','voice',Number],['sCharVoice','charVoice',Number],['sCamFx','camFx',Number],['sSubs','subs',Number],['sFps','fps',Number],['sRs','rs',v=>v==='auto'?v:Number(v)],['sTouch','touch',v=>v],['sAssist','assist',Number],['sPerf','perf',v=>v],['sCap','fpsCap',Number]])$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;settings[k]=f(b.dataset.v);if(k==='xhair')applyCrosshair();if(k==='q'||k==='rs'){resScale=1;applyPR();}if(k==='perf'&&b.dataset.v==='off'){PERF.lvl=0;perfApply(true);}if(k==='touch')applyTouchMode();if(k==='fps'&&!settings.fps)$('fpsBox').textContent='';saveSettings();syncSettings();};
+for(const [id,k,f] of [['sX','xhair',v=>v],['sStory','story',Number],['sInv','inv',Number],['sGfx','q',Number],['sCrouch','crouchKey',v=>v],['sFs','fs',Number],['sVoice','voice',Number],['sCharVoice','charVoice',Number],['sCamFx','camFx',Number],['sTheme','theme',v=>v],['sParty','party',Number],['sSubs','subs',Number],['sFps','fps',Number],['sRs','rs',v=>v==='auto'?v:Number(v)],['sTouch','touch',v=>v],['sAssist','assist',Number],['sPerf','perf',v=>v],['sCap','fpsCap',Number]])$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;settings[k]=f(b.dataset.v);if(k==='xhair')applyCrosshair();if(k==='q'||k==='rs'){resScale=1;applyPR();}if(k==='perf'&&b.dataset.v==='off'){PERF.lvl=0;perfApply(true);}if(k==='touch')applyTouchMode();if(k==='fps'&&!settings.fps)$('fpsBox').textContent='';saveSettings();syncSettings();};
 // ----- profile & loadout -----
 document.getElementById('gameVer').textContent='PROTOCOL: EMBER '+GAME_VERSION+' · '+GAME_BUILD;
 function renderWho(){$('who').innerHTML=`OPERATOR <b>${profile.name.toUpperCase()}</b> · ◈ <b>${profile.coins}</b> COINS`;}
@@ -6234,6 +6247,38 @@ function bkTick(dt){if(!BK.props.length&&!BK.chunks.length)return;
 const BALANCE_SHEET={};
 const BAL_DEF={};for(const [k,o] of Object.entries(BALANCE_SHEET))if(WEAPONS[k]){BAL_DEF[k]={};for(const f in o){BAL_DEF[k][f]=WEAPONS[k][f];WEAPONS[k][f]=o[f];}}
 // BALANCE SHEET:END
+// =====================================================================
+//  FRESH & FUN (v52) — accent colour themes, confetti on wins, cheeky rotating menu tips.
+//  Client-only and cosmetic: no gameplay, server or balance changes. Team colours (--t, --ct, --red) are never themed.
+// =====================================================================
+const THEMES_FX={ember:'#ffc94d',mint:'#5fffb0',ocean:'#5fd3ff',sunset:'#ff8a5c',grape:'#c792ff',bubble:'#ff7ac8'};
+function applyTheme(){const c=THEMES_FX[settings.theme]||THEMES_FX.ember;if(document.documentElement.style.getPropertyValue('--gold')!==c)document.documentElement.style.setProperty('--gold',c);}
+{const _sv=saveSettings;saveSettings=function(){const r=_sv.apply(this,arguments);try{applyTheme();}catch(e){}return r;};}
+applyTheme();
+// confetti: one overlay canvas, lazily created, a couple of seconds, scaled down on low quality
+const CF={cv:null,ctx:null,ps:[],run:false,last:0};
+function confetti(power=1){if(settings.party===0)return;try{
+  if(!CF.cv){const c=document.createElement('canvas');c.id='confetti';document.body.appendChild(c);CF.cv=c;CF.ctx=c.getContext('2d');}
+  const cv=CF.cv,W=cv.width=innerWidth,H=cv.height=innerHeight,n=Math.round((Q()===0?60:Q()===1?110:170)*power);
+  const cols=[settings.theme&&THEMES_FX[settings.theme]||'#ffc94d','#ffffff','#5fd3ff','#ff7ac8','#7fe08a','#ffdf6b'];
+  for(let i=0;i<n;i++){const fromLeft=i%2===0,ang=(fromLeft?-1:-1)*Math.random()*0.9+(fromLeft?-0.15:-Math.PI+0.15)+(fromLeft?0:0);
+    const sp=rand(520,1050);CF.ps.push({x:fromLeft?-10:W+10,y:H*.72+rand(-40,40),vx:Math.cos(fromLeft?-Math.random()*1.0-.25:-Math.PI+Math.random()*1.0+.25)*sp,vy:Math.sin(fromLeft?-Math.random()*1.0-.25:-Math.PI+Math.random()*1.0+.25)*sp-rand(0,200),
+      w:rand(7,13),h:rand(4,8),r:rand(0,6.28),vr:rand(-9,9),c:cols[i%cols.length],life:rand(1.6,2.6),t:0,sway:rand(2,5)});}
+  if(!CF.run){CF.run=true;CF.last=performance.now();requestAnimationFrame(cfFrame);}}catch(e){console.warn('confetti',e);}}
+function cfFrame(now){const dt=Math.min(.05,(now-CF.last)/1000);CF.last=now;const ctx=CF.ctx,cv=CF.cv;ctx.clearRect(0,0,cv.width,cv.height);
+  for(let i=CF.ps.length-1;i>=0;i--){const p=CF.ps[i];p.t+=dt;if(p.t>p.life||p.y>cv.height+30){CF.ps.splice(i,1);continue;}
+    p.vy+=900*dt;p.vx*=Math.exp(-1.6*dt);p.vy*=Math.exp(-.9*dt);p.x+=(p.vx+Math.sin(p.t*p.sway)*40)*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;
+    ctx.save();ctx.globalAlpha=Math.min(1,(p.life-p.t)*2);ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.scale(1,Math.abs(Math.cos(p.r*1.7))*.8+.2);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();}
+  if(CF.ps.length)requestAnimationFrame(cfFrame);else{CF.run=false;ctx.clearRect(0,0,cv.width,cv.height);}}
+{const _er=endRound;endRound=function(winner){const was=state.phase;const r=_er.apply(this,arguments);try{if(was!=='end'&&state.phase==='end'&&player&&winner===player.team)confetti(1);}catch(e){}return r;};}
+{const _mc=msComplete;msComplete=function(){const was=MS.done;const r=_mc.apply(this,arguments);try{if(!was&&MS.done)confetti(1.5);}catch(e){}return r;};}
+// cheeky rotating tips under the main menu
+const FUN_TIPS=['Shoot a bottle. Nobody is watching.','Bots can’t see through walls. Neither can you, so peek smart.','Press F next to a dropped gun to grab it. Free loot, zero judgement.','Medkits take 1.5 seconds. Maybe not in the middle of a gunfight, hero.','Right-click a gun in the buy menu to sell it back, as long as you bought it this round.','Attachments live in the buy menu. Your rifle deserves accessories.','Run into a cardboard box at full speed. You know you want to.','Flashbangs blind anyone looking at them. Yes, including you.','Short on cash? Pistol rounds are secretly the most fun.','Stay low behind a crate and peek the other side. Classic.','Dash pack: because walking is for tourists.','Headshots: still very good. Still very rude.','The Training Ground is free. Go test that new gun.','Try a new accent colour in Settings. Bubblegum suits you.','Motion sickness? CAMERA MOTION in Settings turns the head bob off.','In a 1v1 duel there are no teammates to blame.','Reload before the rush, not during it.','Barrels are cover. Barrels are also, uh, barrels.'];
+{let last=-1,el=null;function tipNext(){const m=$('scrMain');if(!m||m.classList.contains('hidden'))return;if(!el){el=document.createElement('div');el.id='funTip';const n=m.querySelector('.note');if(n)n.insertAdjacentElement('afterend',el);else m.appendChild(el);}
+    let i;do{i=Math.floor(Math.random()*FUN_TIPS.length);}while(i===last&&FUN_TIPS.length>1);last=i;el.classList.add('out');setTimeout(()=>{el.innerHTML='<b>TIP</b>'+FUN_TIPS[i];el.classList.remove('out');},el.textContent?350:0);}
+  setInterval(tipNext,7000);setTimeout(tipNext,400);
+  {const _s=showScreen;showScreen=function(id){const r=_s.apply(this,arguments);if(id==='scrMain')setTimeout(tipNext,50);return r;};}}
+
 // =====================================================================
 //  RECORDED VOICE LINES (ElevenLabs clips in voice/), radio effect, fallback to TTS
 // =====================================================================
