@@ -653,6 +653,7 @@ async function handleApi(req, res, url) {
   } catch (e) { console.log('api error', e.message); return jsonRes(res, e.message === 'too big' ? 413 : 500, { error: e.message === 'too big' ? 'Save too large' : 'Server error' }); }
 }
 
+const GZ = new Map();
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
   if (url.startsWith('/api/')) { handleApi(req, res, url); return; }
@@ -663,8 +664,13 @@ const server = http.createServer((req, res) => {
   if (!fp.startsWith(PUBLIC)) { res.writeHead(403); res.end(); return; }
   fs.readFile(fp, (err, data) => {
     if (err) { res.writeHead(404); res.end('not found'); return; }
-    const type = fp.endsWith('.html') ? 'text/html; charset=utf-8' : fp.endsWith('.js') ? 'text/javascript' : fp.endsWith('.mp3') ? 'audio/mpeg' : 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': fp.endsWith('.mp3') ? 'public, max-age=86400' : 'no-cache' }); res.end(data);
+    const type = fp.endsWith('.html') ? 'text/html; charset=utf-8' : fp.endsWith('.js') ? 'text/javascript' : fp.endsWith('.mp3') ? 'audio/mpeg' : fp.endsWith('.wasm') ? 'application/wasm' : fp.endsWith('.png') ? 'image/png' : 'application/octet-stream';
+    const h = { 'Content-Type': type, 'Cache-Control': fp.endsWith('.mp3') ? 'public, max-age=86400' : 'no-cache' };
+    if (/\.(wasm|pck|js|html)$/.test(fp) && data.length > 50000 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      let gz = GZ.get(fp); if (!gz || gz.n !== data.length) { gz = { n: data.length, b: require('zlib').gzipSync(data, { level: 6 }) }; GZ.set(fp, gz); }
+      h['Content-Encoding'] = 'gzip'; h['Vary'] = 'Accept-Encoding'; res.writeHead(200, h); res.end(gz.b); return;
+    }
+    res.writeHead(200, h); res.end(data);
   });
 });
 server.on('upgrade', (req, sock) => {
